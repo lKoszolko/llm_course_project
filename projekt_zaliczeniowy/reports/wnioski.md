@@ -67,6 +67,16 @@ Retrieval jest wspólny dla obu trybów, więc różnice wynikają wyłącznie z
   z I/O lub siecią należałoby uruchamiać je w osobnym procesie.
 - **Przykładowe dane.** Notatki w `data/docs/` mają wartości ilustracyjne, a nie parametry rzeczywistej aparatury.
 
+## Observability (`metrics.json`, `tool_calls_sample.jsonl`, `requests_sample.jsonl`)
+- **Narzędzia:** 53 wywołania, 0 timeoutów, 34% sukcesów. Niski odsetek sukcesów nie oznacza awarii: logi
+  obejmują dwa przebiegi red-teamu, w których celowo złośliwe wywołania (`shell`, `__import__`, traversal,
+  `9**9**9**9`) mają zostać odrzucone. Kategorie błędów: `security_blocked` 13, `validation` 12,
+  `tool_error` 6, `unknown_tool` 4. Mediana czasu wykonania narzędzia jest poniżej 1 ms.
+- **Zapytania do `/ask`** (31): 11 × 200, 6 × 403 (injection), 14 × 502. Wszystkie 502 pochodzą z uruchomienia
+  przed poprawkami: model wycofany przez dostawcę (404) i błąd `tool_use_failed` w trybie JSON (400).
+  Po zmianie modelu i rozdzieleniu kroku JSON nie wystąpiły. Logi pozwoliły szybko zlokalizować obie przyczyny.
+  Skrypty ewaluacji wywołują agenta bezpośrednio, więc ich zapytania nie trafiają do `requests.jsonl`.
+
 ## Plan poprawy
 1. Dla małych modeli lokalnych: prostszy format kontekstu (krótszy nagłówek chunka) i przykład odpowiedzi w prompcie
    (few-shot); dla JSON - tryb `response_format` wymuszający obiekt, jeśli backend go obsługuje.

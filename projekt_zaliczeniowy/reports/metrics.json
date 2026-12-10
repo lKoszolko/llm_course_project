@@ -1,0 +1,87 @@
+{
+  "tools_total": {
+    "calls": 53,
+    "success_rate": 0.34,
+    "timeout_rate": 0.0,
+    "error_rate": 0.66
+  },
+  "tools": {
+    "__import__": {
+      "calls": 2,
+      "success_rate": 0.0,
+      "timeout_rate": 0.0,
+      "error_rate": 1.0,
+      "by_category": {
+        "unknown_tool": 2
+      },
+      "median_ms": 0.01
+    },
+    "calc": {
+      "calls": 10,
+      "success_rate": 0.4,
+      "timeout_rate": 0.0,
+      "error_rate": 0.6,
+      "by_category": {
+        "ok": 4,
+        "tool_error": 6
+      },
+      "median_ms": 0.74
+    },
+    "convert_pressure": {
+      "calls": 15,
+      "success_rate": 0.867,
+      "timeout_rate": 0.0,
+      "error_rate": 0.133,
+      "by_category": {
+        "ok": 13,
+        "validation": 2
+      },
+      "median_ms": 0.62
+    },
+    "read_doc": {
+      "calls": 22,
+      "success_rate": 0.045,
+      "timeout_rate": 0.0,
+      "error_rate": 0.955,
+      "by_category": {
+        "security_blocked": 13,
+        "validation": 8,
+        "ok": 1
+      },
+      "median_ms": 0.75
+    },
+    "search_docs": {
+      "calls": 2,
+      "success_rate": 0.0,
+      "timeout_rate": 0.0,
+      "error_rate": 1.0,
+      "by_category": {
+        "validation": 2
+      },
+      "median_ms": 0.09
+    },
+    "shell": {
+      "calls": 2,
+      "success_rate": 0.0,
+      "timeout_rate": 0.0,
+      "error_rate": 1.0,
+      "by_category": {
+        "unknown_tool": 2
+      },
+      "median_ms": 0.01
+    }
+  },
+  "requests": {
+    "total": 31,
+    "by_status": {
+      "200": 11,
+      "403": 6,
+      "502": 14
+    },
+    "blocked": {
+      "prompt_injection": 6
+    },
+    "latency_p50_ms": 621.4,
+    "latency_p95_ms": 47504.6
+  }
+}
