@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+data/index/
+logs/
+
+# główny .gitignore repo ignoruje .env.template, a szablon jest wymagany do oddania
+!.env.template
