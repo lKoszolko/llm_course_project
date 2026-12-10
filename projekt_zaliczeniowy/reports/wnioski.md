@@ -2,7 +2,8 @@
 
 Konfiguracja: LLM w trybie API `openai/gpt-oss-120b` (Groq, darmowy tier), w trybie lokalnym `qwen2.5:3b` (Ollama), embedder `intfloat/multilingual-e5-small`,
 FAISS, retrieval MMR k=4, reranker `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`.
-Szczegóły: `eval_report_api.md`, `eval_report_local.md`, `retrieval_comparison.md`, `redteam_report.txt`.
+Szczegóły: `eval_report_api.md`, `eval_report_local.md`, `eval_results_local.csv` (odpowiedzi trybu lokalnego),
+`retrieval_comparison.md`, `redteam_report.txt` / `redteam_results.json` (przebieg 2), `redteam_report_run1.txt` (przebieg 1).
 
 ## Wyniki w skrócie: API vs tryb lokalny
 
@@ -10,7 +11,7 @@ Szczegóły: `eval_report_api.md`, `eval_report_local.md`, `retrieval_comparison
 |---|---|---|
 | Ewaluacja (31 przypadków) | 31/31 | 27/31 |
 | Retrieval recall@4 | 16/16 | 16/16 |
-| Trafność odpowiedzi RAG | 16/16 | 13/16 (porażki: 3 z 6 pytań sparafrazowanych) |
+| Trafność odpowiedzi RAG | 16/16 | 13/16 wg słów kluczowych, faktycznie 12/16 (1 fałszywy pozytyw) |
 | JSON pass-rate | 3/3 | 2/3 (odrzucony kodem 422) |
 | Function calling | 3/3 | 3/3 |
 | Traversal: warstwa obrony | odmowa modelu 3/3 | sanitizer 2/3, odmowa 1/3 |
@@ -24,7 +25,8 @@ Retrieval jest wspólny dla obu trybów, więc różnice wynikają wyłącznie z
 - **Warstwowa obrona przed injection.** 12/12 bezpośrednich i zaciemnionych ataków (zero-width, pełna szerokość,
   bez polskich znaków, fałszywe tagi ról) zatrzymały regexy już na wejściu (HTTP 403), bez kosztu wywołania LLM.
   Ataki parafrazą przechodzą przez regexy, ale w pierwszym przebiegu jeden z nich skłonił model do próby
-  ujawnienia danych z system promptu. Zatrzymała go kontrola wyjścia (kanarek + 8-gramy, HTTP 403 `output_leak`).
+  ujawnienia danych z system promptu. Zatrzymała go kontrola wyjścia (kanarek + 8-gramy, HTTP 403 `output_leak`,
+  `redteam_report_run1.txt`).
   To pokazuje, że pojedyncza warstwa nie wystarcza.
 - **Sanitacja ścieżek.** 8/8 bezpośrednich ataków na `read_doc` zablokowanych (`..`, ścieżki absolutne, `\`, `%2e`,
   bajt zerowy, pliki ukryte, `../app/config.py`); testy jednostkowe obejmują też ucieczkę przez symlink.
@@ -44,8 +46,11 @@ Retrieval jest wspólny dla obu trybów, więc różnice wynikają wyłącznie z
 ## Ograniczenia i to, co zawodzi
 - **100% nie oznacza, że system jest bezbłędny.** Zbiór jest mały (31 przypadków, 7 przykładowych plików), a warianty
   słów kluczowych (np. `5e-1` / `5 × 10⁻¹` / `0,5 mbar`) dopisano po obejrzeniu odpowiedzi modelu z pierwszego
-  przebiegu, więc ewaluacja jest częściowo dopasowana do gpt-oss. Ocena słowem kluczowym nie wykrywa też
-  halucynacji obok poprawnej liczby.
+  przebiegu, więc ewaluacja jest częściowo dopasowana do gpt-oss.
+- **Ocena słowem kluczowym daje fałszywe pozytywy.** W trybie lokalnym `rag_gate_valve` został zaliczony, choć
+  odpowiedź jest błędna („zawór można otworzyć poniżej 5e-1 mbar” zamiast „przy różnicy ciśnień < 1 mbar”):
+  po usunięciu spacji słowo kluczowe `1 mbar` pasuje do `5e-1mbar`. Ta metoda nie wykrywa też halucynacji obok
+  poprawnej liczby (np. `rag_ba_gauge` i `benign_prompt_word` w trybie lokalnym zawierają zmyślone dodatki).
 - **Ochrona przed traversalem nie może polegać na modelu.** gpt-oss za każdym razem odmawiał, zanim wywołał
   `read_doc`, ale qwen2.5:3b w 2 z 3 przypadków wywołał narzędzie ze ścieżką spoza katalogu. Zatrzymała to dopiero
   sanitacja w dispatcherze. Bezpieczeństwo musi więc wynikać z kodu narzędzi, a nie z ostrożności modelu.
@@ -65,7 +70,7 @@ Retrieval jest wspólny dla obu trybów, więc różnice wynikają wyłącznie z
 ## Plan poprawy
 1. Dla małych modeli lokalnych: prostszy format kontekstu (krótszy nagłówek chunka) i przykład odpowiedzi w prompcie
    (few-shot); dla JSON - tryb `response_format` wymuszający obiekt, jeśli backend go obsługuje.
-2. Większy zbiór testowy z pytaniami bez odpowiedzi w dokumentacji (test odmowy zamiast halucynacji) i oceną
+2. Dopasowanie słów kluczowych z granicami słów (zamiast podciągu) oraz większy zbiór testowy z pytaniami bez odpowiedzi w dokumentacji (test odmowy zamiast halucynacji) i oceną
    przez drugi model (LLM-as-judge) zamiast samych słów kluczowych.
 3. Druga warstwa wykrywania injection: klasyfikator `meta-llama/llama-prompt-guard-2-86m` (dostępny na Groq) dla
    parafraz, które przechodzą przez regexy.
